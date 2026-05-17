@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="es-ES">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TERMINAL // NÚCLEO DE NOTAS CON CRONÓMETRO</title>
+    <style>
+        /* VARIABLES DE COLOR Y NEÓN */
+        :root {
+            --bg-black: #030303;
+            --bg-slate: #0a0f1d;
+            --cyber-cyan: #00f0ff;
+            --cyber-pink: #ff007f;
+            --cyber-yellow: #edf25c;
+            --text-slate: #cbd5e1;
+            --text-muted: #64748b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        body {
+            background-color: var(--bg-black);
+            color: var(--text-slate);
+            min-height: 100vh;
+            padding: 2rem 1rem;
+            background-image: 
+                linear-gradient(to right, rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+            background-size: 25px 25px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        /* COMPONENTE: HEADER HUD */
+        .hud-header {
+            border: 1px solid rgba(0, 240, 255, 0.3);
+            background-color: rgba(10, 15, 29, 0.8);
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.15);
+        }
+
+        @media (min-width: 640px) {
+            .hud-header {
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+            }
+        }
+
+        .hud-title {
+            color: var(--cyber-cyan);
+            font-size: 1.25rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+        }
+
+        .hud-subtitle {
+            font-size: 10px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-top: 0.2rem;
+        }
+
+        .hud-counter {
+            font-size: 0.8rem;
+        }
+
+        .hud-counter span {
+            color: var(--cyber-yellow);
+            font-weight: bold;
+        }
+
+        /* COMPONENTE: FORMULARIO PANEL DE CONTROL */
+        .note-panel {
+            border: 1px solid rgba(255, 0, 127, 0.3);
+            background-color: rgba(0, 0, 0, 0.6);
+            padding: 1.5rem;
+            position: relative;
+            margin-bottom: 2rem;
+            box-shadow: 0 0 15px rgba(255, 0, 127, 0.1);
+        }
+
+        .panel-tag {
+            position: absolute;
+            top: 0;
+            right: 1rem;
+            transform: translateY(-50%);
+            background-color: var(--cyber-pink);
+            color: #fff;
+            padding: 0.1rem 0.5rem;
+            font-size: 9px;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        @media (min-width: 768px) {
+            .form-grid {
+                grid-template-columns: 2fr 1fr;
+            }
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+
+        .input-group label {
+            font-size: 10px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            font-weight: bold;
+        }
+
+        .input-control {
+            width: 100%;
+            background-color: var(--bg-slate);
+            border: 1px solid #1e293b;
+            padding: 0.7rem 1rem;
+            font-size: 0.85rem;
+            color: #fff;
+            outline: none;
+            font-family: inherit;
+            transition: border-color 0.15s ease;
+        }
+
+        .input-control:focus {
+            border-color: var(--cyber-cyan);
+        }
+
+        /* Switch o Interruptor Cyberpunk para el Timer */
+        .switch-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            cursor: pointer;
+        }
+
+        .switch-group input {
+            cursor: pointer;
+            accent-color: var(--cyber-cyan);
+            width: 16px;
+            height: 16px;
+        }
+
+        .switch-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: var(--text-slate);
+            font-weight: bold;
+        }
+
+        .btn-submit-container {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .btn-submit {
+            background: transparent;
+            border: 1px solid var(--cyber-pink);
+            color: var(--cyber-pink);
+            padding: 0.7rem 1.5rem;
+            font-size: 0.75rem;
+            font-weight: bold;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            box-shadow: 0 0 10px rgba(255, 0, 127, 0.15);
+        }
+
+        .btn-submit:hover {
+            background-color: var(--cyber-pink);
+            color: #fff;
+        }
+
+        /* COMPONENTE: CUADRÍCULA DE NOTAS */
+        .notes-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (min-width: 640px) {
+            .notes-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (min-width: 1024px) {
+            .notes-grid { grid-template-columns: repeat(3, 1fr); }
+        }
+
+        .note-card {
+            background-color: rgba(10, 15, 29, 0.4);
+            border: 1px solid #1e293b;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .note-card.cat-info { border-color: rgba(0, 240, 255, 0.2); }
+        .note-card.cat-critico { border-color: rgba(255, 0, 127, 0.2); }
+        .note-card.cat-sistema { border-color: rgba(237, 242, 92, 0.2); }
+
+        .note-card.cat-info:hover { border-color: var(--cyber-cyan); }
+        .note-card.cat-critico:hover { border-color: var(--cyber-pink); }
+        .note-card.cat-sistema:hover { border-color: var(--cyber-yellow); }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .badge {
+            font-weight: bold;
+            padding: 0.1rem 0.4rem;
+        }
+        .badge-info { color: var(--cyber-cyan); background-color: rgba(0, 240, 255, 0.08); }
+        .badge-critico { color: var(--cyber-pink); background-color: rgba(255, 0, 127, 0.08); }
+        .badge-sistema { color: var(--cyber-yellow); background-color: rgba(237, 242, 92, 0.08); }
+
+        .card-title {
+            color: #fff;
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .card-body {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            line-height: 1.5;
+            white-space: pre-line;
+            word-break: break-all;
+            margin-bottom: 1rem;
+        }
+
+        /* SECCIÓN DEL TEMPORIZADOR EN TARJETA */
+        .timer-box {
+            background-color: rgba(0, 0, 0, 0.4);
+            border: 1px solid #1e293b;
+            padding: 0.5rem;
+            margin-bottom: 0.5rem;
+            font-size: 11px;
+        }
+
+        .timer-header {
+            display: flex;
+            justify-content: space-between;
+            color: var(--cyber-cyan);
+            margin-bottom: 0.3rem;
+            font-weight: bold;
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 4px;
+            background-color: #0f172a;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background-color: var(--cyber-cyan);
+            width: 100%;
+            transition: width 1s linear;
+        }
+
+        .card-footer {
+            padding-top: 0.8rem;
+            border-top: 1px solid #0f172a;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .btn-delete {
+            background: none;
+            border: none;
+            font-size: 10px;
+            color: #475569;
+            cursor: pointer;
+            letter-spacing: 1px;
+            transition: color 0.15s ease;
+        }
+
+        .btn-delete:hover {
+            color: var(--cyber-pink);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            border: 1px dashed #1e293b;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <!-- HEADER HUD -->
+        <header class="hud-header">
+            <div>
+                <h1 class="hud-title">// REPOSITORIO_DE_LOGS</h1>
+                <div class="hud-subtitle">Módulo de Alerta Temporal Activo (Cada 15 min)</div>
+            </div>
+            <div class="hud-counter">
+                REGISTROS: <span id="count-display">0</span>
+            </div>
+        </header>
+
+        <!-- FORMULARIO CREAR NOTA -->
+        <section class="note-panel">
+            <div class="panel-tag">NUEVA_ENTRADA_</div>
+            <form id="note-form">
+                <div class="form-grid">
+                    <div class="input-group">
+                        <label for="title-input">Identificador (Título)</label>
+                        <input type="text" id="title-input" required placeholder="Ej: Protocolo de Seguridad..." class="input-control">
+                    </div>
+                    <div class="input-group">
+                        <label for="category-input">Prioridad / Sector</label>
+                        <select id="category-input" class="input-control">
+                            <option value="INFO">// INFO (CIAN)</option>
+                            <option value="CRITICO">// CRÍTICO (ROSA)</option>
+                            <option value="SISTEMA">// ALERTA (AMARILLO)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="input-group" style="margin-bottom: 1rem;">
+                    <label for="content-input">Cuerpo de Datos (Nota)</label>
+                    <textarea id="content-input" rows="4" required placeholder="Escribe tu bitácora de desarrollo..." class="input-control"></textarea>
+                </div>
+
+                <!-- Control Desactivable del Temporizador -->
+                <div class="switch-group">
+                    <input type="checkbox" id="timer-toggle" checked>
+                    <label for="timer-toggle" class="switch-label">Activar secuencia de alerta [15 minutos]</label>
+                </div>
+
+                <div class="btn-submit-container">
+                    <button type="submit" class="btn-submit">COMPILAR_NOTA_</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- CUADRÍCULA DE NOTAS -->
+        <main id="notes-container" class="notes-grid"></main>
+
+        <!-- ESTADO VACÍO -->
+        <div id="empty-state" class="empty-state hidden">
+            // Base de datos vacía. Ningún log registrado en el sector local.
+        </div>
+
+    </div>
+
+    <script>
+        let notes = [];
+        // Diccionario global de intervalos activos para limpiar memoria dinámicamente
+        let activeIntervals = {}; 
+        
+        // Configuración de los 15 minutos en segundos (15 * 60 = 900)
+        const ALERT_INTERVAL_SECONDS = 900; 
+
+        const noteForm = document.getElementById('note-form');
+        const titleInput = document.getElementById('title-input');
+        const categoryInput = document.getElementById('category-input');
+        const contentInput = document.getElementById('content-input');
+        const timerToggle = document.getElementById('timer-toggle');
+        const notesContainer = document.getElementById('notes-container');
+        const countDisplay = document.getElementById('count-display');
+        const emptyState = document.getElementById('empty-state');
+
+        function init() {
+            const storedNotes = localStorage.getItem('vanilla_cyber_notes_timer');
+            if (storedNotes) {
+                notes = JSON.parse(storedNotes);
+            }
+            renderNotes();
+        }
+
+        function renderNotes() {
+            // Limpiar todos los intervalos de reloj activos previos para evitar duplicados
+            Object.values(activeIntervals).forEach(clearInterval);
+            activeIntervals = {};
+
+            countDisplay.textContent = notes.length;
+
+            if (notes.length === 0) {
+                emptyState.classList.remove('hidden');
+                notesContainer.innerHTML = '';
+                return;
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            notesContainer.innerHTML = notes.map(note => {
+                const lowerCat = note.category.toLowerCase();
+                
+                // Renderizar condicionalmente el HUD del temporizador en la tarjeta
+                const timerHTML = note.timerActive 
+                    ? `<div class="timer-box">
+                        <div class="timer-header">
+                            <span>ALERTA_PROXIMA:</span>
+                            <span id="clock-${note.id}">--:--</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" id="bar-${note.id}"></div>
+                        </div>
+                       </div>`
+                    : '';
+
+                return `
+                    <div class="note-card cat-${lowerCat}">
+                        <div>
+                            <div class="card-header">
+                                <span>${note.date}</span>
+                                <span class="badge badge-${lowerCat}">[${note.category}]</span>
+                            </div>
+                            <h3 class="card-title">${escapeHTML(note.title)}</h3>
+                            <p class="card-body">${escapeHTML(note.content)}</p>
+                            ${timerHTML}
+                        </div>
+                        <div class="card-footer">
+                            <button onclick="deleteNote(${note.id})" class="btn-delete">[ELIMINAR_REGISTRO]</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Iniciar contadores independientes para las notas que tengan la opción activa
+            notes.forEach(note => {
+                if (note.timerActive) {
+                    startNoteTimer(note);
+                }
+            });
+        }
+
+        // LÓGICA DEL TEMPORIZADOR INDEPENDIENTE
+        function startNoteTimer(note) {
+            const clockElement = document.getElementById(`clock-${note.id}`);
+            const barElement = document.getElementById(`bar-${note.id}`);
+            
+            function updateClock() {
+                const now = Date.now();
+                const elapsedSeconds = Math.floor((now - note.timerStart) / 1000);
+                
+                // Calcular tiempo restante dentro del ciclo de 15 minutos (uso del operador residuo)
+                const remainingSeconds = ALERT_INTERVAL_SECONDS - (elapsedSeconds % ALERT_INTERVAL_SECONDS);
+                
+                // Formatear a minutos y segundos clásicos MM:SS
+                const mins = Math.floor(remainingSeconds / 60).toString().padStart(2, '0');
+                const secs = (remainingSeconds % 60).toString().padStart(2, '0');
+                
+                if (clockElement) clockElement.textContent = `${mins}:${secs}`;
+                
+                // Actualizar barra de progreso CSS
+                const percentage = (remainingSeconds / ALERT_INTERVAL_SECONDS) * 100;
+                if (barElement) barElement.style.width = `${percentage}%`;
+
+                // Disparar Alerta cuando el ciclo llega exactamente a 0
+                if (remainingSeconds === ALERT_INTERVAL_SECONDS) {
+                    triggerAlert(note.title);
+                }
+            }
+
+            updateClock(); // Primera ejecución inmediata
+            activeIntervals[note.id] = setInterval(updateClock, 1000);
+        }
+
+        // Emitir un pitido de audio utilizando la API web de osciladores nativos y un Alert
+        function triggerAlert(noteTitle) {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioCtx.createOscillator();
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(880, audioCtx.currentTime); // Tono de alerta alto
+                oscillator.connect(audioCtx.destination);
+                oscillator.start();
+                oscillator.stop(audioCtx.currentTime + 0.3); // Sonar durante 300ms
+            } catch (e) {
+                console.log("AudioContext bloqueado por políticas del navegador");
+            }
+            alert(`[ALERTA DE NOTA]: Han transcurrido 15 minutos en la entrada: "${noteTitle}"`);
+        }
+
+        // CONTROLADOR DE EVENTO: CREAR NOTA
+        noteForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('es-ES', { hour: '2-digit', minute: '2-digit' });
+
+            const newNote = {
+                id: Date.now(),
+                title: titleInput.value,
+                content: contentInput.value,
+                category: categoryInput.value,
+                date: dateStr,
+                timerActive: timerToggle.checked, // Booleano configurable
+                timerStart: Date.now() // Estampa de tiempo de inicio
+            };
+
+            notes.unshift(newNote);
+            saveAndRefresh();
+            noteForm.reset();
+        });
+
+        window.deleteNote = function(id) {
+            // Limpiar el intervalo del temporizador de la memoria RAM antes de borrar el dato
+            if (activeIntervals[id]) {
+                clearInterval(activeIntervals[id]);
+                delete activeIntervals[id];
+            }
+            notes = notes.filter(note => note.id !== id);
+            saveAndRefresh();
+        };
+
+        function saveAndRefresh() {
+            localStorage.setItem('vanilla_cyber_notes_timer', JSON.stringify(notes));
+            renderNotes();
+        }
+
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, 
+                tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+            );
+        }
+
+        init();
+    </script>
+</body>
+</html>
